@@ -1,0 +1,45 @@
+function highlightAttendance() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName("Sheet1"); // change to your tab name
+  const range = sheet.getDataRange();
+  const values = range.getValues();
+
+  const headers = values[0].map(h => h.toString().trim());
+  const nameCol = headers.indexOf("Name");
+  const durationCol = headers.indexOf("Duration");
+  
+  if (nameCol === -1 || durationCol === -1) {
+    throw new Error("Couldn't find 'Name' or 'Duration' column.");
+  }
+
+  // Step 1: Calculate total durations per student
+  let totals = {};
+  for (let i = 1; i < values.length; i++) {
+    let name = values[i][nameCol];
+    let duration = Number(values[i][durationCol]);
+    if (!name || isNaN(duration)) continue;
+
+    if (!totals[name]) totals[name] = 0;
+    totals[name] += duration;
+  }
+
+  // Step 2: Highlight rows for students with >= 45 minutes
+  for (let i = 1; i < values.length; i++) {
+    let name = values[i][nameCol];
+    let rowRange = sheet.getRange(i + 1, 1, 1, headers.length);
+
+    if (totals[name] >= 45) {
+      rowRange.setBackground("#C6EFCE"); // light green
+    } else {
+      rowRange.setBackground(null); // reset if under 45
+    }
+  }
+}
+
+// Add custom menu when the sheet is opened
+function onOpen() {
+  const ui = SpreadsheetApp.getUi();
+  ui.createMenu("Attendance Tools")
+    .addItem("Highlight 45+ Minutes", "highlightAttendance")
+    .addToUi();
+}
